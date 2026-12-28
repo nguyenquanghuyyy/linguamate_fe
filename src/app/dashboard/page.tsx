@@ -164,15 +164,14 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <Alert variant="info">
-              Bạn đang ở <strong>Giai đoạn 1 (Nền tảng & Tài khoản)</strong>.
-              Hệ thống câu mẫu (≥ 50 câu), ghi âm chấm điểm Azure AI Speech và
-              giải thích lỗi tiếng Việt bởi Gemini sẽ được mở ở các giai đoạn
-              tiếp theo.
+              Kho <strong>60 câu mẫu tiếng Anh Mỹ (en-US)</strong> kèm phiên âm
+              IPA, mẹo phát âm tiếng Việt và audio mẫu đã sẵn sàng! Bạn có thể
+              vào chọn câu và nghe mẫu ngay.
             </Alert>
             <div className="flex flex-wrap gap-3">
               <Link href="/pronunciation">
-                <Button variant="secondary" size="sm">
-                  Xem khu vực Luyện phát âm
+                <Button size="sm">
+                  Bắt đầu chọn câu luyện phát âm
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
