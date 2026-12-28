@@ -1,0 +1,166 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  History,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Mic,
+  UserCircle,
+  X,
+} from 'lucide-react';
+import { useAuth } from '@/components/providers/auth-provider';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+
+const NAV_ITEMS = [
+  { href: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
+  { href: '/pronunciation', label: 'Luyện phát âm', icon: Mic },
+  { href: '/history', label: 'Lịch sử luyện tập', icon: History },
+  { href: '/profile', label: 'Hồ sơ & Bảo mật', icon: UserCircle },
+];
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { user, loading, logout } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace('/login');
+    }
+  }, [loading, user, router]);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    await logout();
+    router.replace('/login');
+  };
+
+  if (loading || !user) {
+    return (
+      <div className="min-h-screen bg-background p-6">
+        <div className="mx-auto max-w-5xl space-y-6">
+          <Skeleton className="h-12 w-56" />
+          <div className="grid gap-4 md:grid-cols-3">
+            <Skeleton className="h-32" />
+            <Skeleton className="h-32" />
+            <Skeleton className="h-32" />
+          </div>
+          <Skeleton className="h-64" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Mở menu điều hướng"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground md:hidden"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+            <Link href="/dashboard" className="flex items-center gap-2 font-bold text-primary">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm text-primary-foreground">
+                LM
+              </span>
+              <span className="text-lg tracking-tight">LinguaMate</span>
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="hidden text-right sm:block">
+              <p className="text-sm font-medium leading-tight">
+                {user.fullName || 'Học viên'}
+              </p>
+              <p className="text-xs text-muted-foreground">{user.email}</p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleLogout}
+              disabled={loggingOut}
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">
+                {loggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'}
+              </span>
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main layout: Sidebar + Content */}
+      <div className="mx-auto flex max-w-7xl">
+        {/* Desktop Sidebar */}
+        <aside className="hidden w-60 shrink-0 border-r bg-card/50 p-4 md:block min-h-[calc(100vh-4rem)]">
+          <nav className="space-y-1">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                    isActive
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* Mobile Drawer */}
+        {mobileMenuOpen && (
+          <div className="fixed inset-x-0 top-16 z-20 border-b bg-card p-4 shadow-md md:hidden">
+            <nav className="space-y-1">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={cn(
+                      'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                      isActive
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        )}
+
+        {/* Page Content */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+      </div>
+    </div>
+  );
+}
