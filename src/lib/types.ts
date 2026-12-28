@@ -13,6 +13,12 @@ export type SentenceTopic =
   | 'FOOD_SHOPPING'
   | 'TECHNOLOGY_STUDY';
 
+export type AiExplanationStatus =
+  | 'PENDING'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'SKIPPED';
+
 export interface UserProfile {
   id: string;
   email: string;
@@ -61,6 +67,62 @@ export interface SampleSentencesSummary {
   byLevel: Record<EnglishLevel, number>;
 }
 
+export interface DailyQuotaStatus {
+  usageDate: string;
+  pronunciationUsed: number;
+  pronunciationLimit: number;
+  pronunciationRemaining: number;
+  geminiUsed: number;
+  geminiLimit: number;
+  geminiRemaining: number;
+}
+
+export interface PhonemeAssessmentItem {
+  phoneme: string;
+  accuracyScore: number;
+  isProblem: boolean;
+}
+
+export interface WordAssessmentItem {
+  word: string;
+  accuracyScore: number;
+  errorType: string;
+  isProblem: boolean;
+  phonemes: PhonemeAssessmentItem[];
+}
+
+export interface PronunciationAttempt {
+  id: string;
+  sentenceId: string;
+  sentence: {
+    id: string;
+    code: string;
+    content: string;
+    phoneticIpa: string;
+    vietnameseMeaning: string;
+    topic: SentenceTopic;
+    level: EnglishLevel;
+  };
+  recognizedText: string;
+  scores: {
+    accuracyScore: number;
+    fluencyScore: number;
+    completenessScore: number;
+    pronunciationScore: number;
+  };
+  durationSeconds: number;
+  words: WordAssessmentItem[];
+  problemWords: WordAssessmentItem[];
+  aiExplanation: {
+    status: AiExplanationStatus;
+    contentVi: string | null;
+    explainedAt: string | null;
+    errorMessage: string | null;
+  };
+  processingTimeMs: number;
+  createdAt: string;
+}
+
 export const ENGLISH_LEVEL_LABELS: Record<EnglishLevel, string> = {
   BEGINNER: 'Mới bắt đầu (A1)',
   ELEMENTARY: 'Cơ bản (A2)',
@@ -74,4 +136,14 @@ export const SENTENCE_TOPIC_LABELS: Record<SentenceTopic, string> = {
   TRAVEL_TRANSPORT: 'Du lịch & Di chuyển',
   FOOD_SHOPPING: 'Ẩm thực & Mua sắm',
   TECHNOLOGY_STUDY: 'Học tập & Công nghệ',
+};
+
+export const AZURE_ERROR_TYPE_LABELS: Record<string, string> = {
+  None: 'Đạt',
+  Mispronunciation: 'Phát âm chưa chuẩn',
+  Omission: 'Bỏ sót từ',
+  Insertion: 'Thừa từ',
+  UnexpectedBreak: 'Ngắt nghỉ bất thường',
+  MissingBreak: 'Thiếu ngắt nghỉ',
+  Monotone: 'Ngữ điệu đều',
 };

@@ -14,7 +14,9 @@ interface FetchOptions extends RequestInit {
   skipRefresh?: boolean;
 }
 
-async function parseJsonSafe(res: Response): Promise<Record<string, unknown> | null> {
+async function parseJsonSafe(
+  res: Response,
+): Promise<Record<string, unknown> | null> {
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
     return null;
@@ -30,16 +32,20 @@ export async function apiFetch<T>(
   path: string,
   options: FetchOptions = {},
 ): Promise<T> {
-  const { skipRefresh = false, headers, ...rest } = options;
+  const { skipRefresh = false, headers, body, ...rest } = options;
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
 
   const makeRequest = () =>
     fetch(path, {
       ...rest,
+      body,
       credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        ...headers,
-      },
+      headers: isFormData
+        ? { ...headers }
+        : {
+            'Content-Type': 'application/json',
+            ...headers,
+          },
     });
 
   let response = await makeRequest();

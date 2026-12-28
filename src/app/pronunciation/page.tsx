@@ -6,7 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Lightbulb,
-  Mic,
   Pause,
   Play,
   RotateCcw,
@@ -16,6 +15,8 @@ import {
   X,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/app-shell';
+import { AssessmentResultCard } from '@/components/pronunciation/assessment-result-card';
+import { AudioRecorderCard } from '@/components/pronunciation/audio-recorder-card';
 import { useAuth } from '@/components/providers/auth-provider';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -33,8 +34,10 @@ import { ApiError, apiFetch } from '@/lib/api';
 import {
   ENGLISH_LEVEL_LABELS,
   SENTENCE_TOPIC_LABELS,
+  type DailyQuotaStatus,
   type EnglishLevel,
   type PaginatedSampleSentences,
+  type PronunciationAttempt,
   type SampleSentence,
   type SampleSentencesSummary,
   type SentenceTopic,
@@ -63,6 +66,11 @@ export default function PronunciationPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Phase 3: Quota & Latest Assessment result
+  const [quota, setQuota] = useState<DailyQuotaStatus | null>(null);
+  const [latestAttempt, setLatestAttempt] =
+    useState<PronunciationAttempt | null>(null);
+
   // Audio player states (PRON-02)
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -72,16 +80,21 @@ export default function PronunciationPage() {
   const [duration, setDuration] = useState(0);
   const [audioError, setAudioError] = useState<string | null>(null);
 
-  // Fetch summary once
+  // Fetch summary & daily quota once
   useEffect(() => {
     let active = true;
     apiFetch<SampleSentencesSummary>('/api/sample-sentences/summary')
       .then((res) => {
         if (active) setSummary(res);
       })
-      .catch(() => {
-        // Summary is non-blocking; main list handles errors explicitly
-      });
+      .catch(() => {});
+
+    apiFetch<{ quota: DailyQuotaStatus }>('/api/pronunciation/quota')
+      .then((res) => {
+        if (active) setQuota(res.quota);
+      })
+      .catch(() => {});
+
     return () => {
       active = false;
     };
@@ -128,6 +141,13 @@ export default function PronunciationPage() {
   useEffect(() => {
     void loadSentences();
   }, [loadSentences]);
+
+  // Clear previous attempt display when switching to a different sentence
+  useEffect(() => {
+    setLatestAttempt((prev) =>
+      prev && prev.sentenceId === selectedSentence?.id ? prev : null,
+    );
+  }, [selectedSentence?.id]);
 
   // Reset audio state whenever selected sentence changes
   useEffect(() => {
@@ -668,21 +688,20 @@ export default function PronunciationPage() {
                       </p>
                     </div>
 
-                    {/* Stage 3 Recorder Slot */}
-                    <div className="rounded-xl border border-dashed p-4 text-center">
-                      <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-primary">
-                        <Mic className="h-5 w-5" />
-                      </div>
-                      <p className="text-sm font-medium">
-                        Đã chọn câu <strong>{selectedSentence.code}</strong> để
-                        luyện đọc
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Tính năng ghi âm microphone, chuẩn hóa audio 16 kHz Mono
-                        và chấm điểm Azure AI Speech sẽ được kích hoạt ngay ở
-                        Giai đoạn 3.
-                      </p>
-                    </div>
+                    {/* PRON-03 & PRON-04: Microphone Recorder & Azure Assessment */}
+                    <AudioRecorderCard
+                      sentence={selectedSentence}
+                      quota={quota}
+                      onAssessed={(res) => {
+                        setLatestAttempt(res.attempt);
+                        setQuota(res.quota);
+                      }}
+                    />
+
+                    {latestAttempt &&
+                      latestAttempt.sentenceId === selectedSentence.id && (
+                        <AssessmentResultCard attempt={latestAttempt} />
+                      )}
                   </CardContent>
                 </Card>
               )}
