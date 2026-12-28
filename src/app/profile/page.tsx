@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { KeyRound, Save, UserCheck } from 'lucide-react';
 import { AppShell } from '@/components/layout/app-shell';
@@ -45,6 +45,15 @@ export default function ProfilePage() {
   const [pwdSaving, setPwdSaving] = useState(false);
   const [pwdSuccess, setPwdSuccess] = useState<string | null>(null);
   const [pwdError, setPwdError] = useState<string | null>(null);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -112,10 +121,11 @@ export default function ProfilePage() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmNewPassword('');
-      setUser(null);
-      setTimeout(() => {
+      // Giữ thông báo thành công hiển thị 1.8s trước khi xóa trạng thái đăng nhập và chuyển về /login
+      redirectTimerRef.current = setTimeout(() => {
+        setUser(null);
         router.replace('/login');
-      }, 1500);
+      }, 1800);
     } catch (err) {
       setPwdError(
         err instanceof ApiError

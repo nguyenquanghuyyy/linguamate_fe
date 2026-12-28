@@ -67,6 +67,8 @@ export function AudioRecorderCard({
   const chunksRef = useRef<BlobPart[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const previewUrlRef = useRef<string | null>(null);
+
   const stopMediaTracks = useCallback(() => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
@@ -80,20 +82,24 @@ export function AudioRecorderCard({
 
   const clearRecording = useCallback(() => {
     stopMediaTracks();
-    if (
-      mediaRecorderRef.current &&
-      mediaRecorderRef.current.state !== 'inactive'
-    ) {
-      mediaRecorderRef.current.stop();
+    const recorder = mediaRecorderRef.current;
+    if (recorder) {
+      // Gỡ handler trước khi stop để không ghi đè state 'ready' khi đang chuyển câu
+      recorder.ondataavailable = null;
+      recorder.onstop = null;
+      if (recorder.state !== 'inactive') {
+        recorder.stop();
+      }
     }
     mediaRecorderRef.current = null;
     chunksRef.current = [];
     setRecordedBlob(null);
     setElapsedSeconds(0);
-    setPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return null;
-    });
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setPreviewUrl(null);
     setRecordingState('idle');
   }, [stopMediaTracks]);
 
@@ -103,10 +109,22 @@ export function AudioRecorderCard({
     setError(null);
   }, [sentence.id, clearRecording]);
 
-  // Cleanup on unmount
+  // Cleanup recorder, stream and ObjectURL on unmount
   useEffect(() => {
     return () => {
+      const recorder = mediaRecorderRef.current;
+      if (recorder) {
+        recorder.ondataavailable = null;
+        recorder.onstop = null;
+        if (recorder.state !== 'inactive') {
+          recorder.stop();
+        }
+      }
       stopMediaTracks();
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
     };
   }, [stopMediaTracks]);
 
@@ -170,6 +188,10 @@ export function AudioRecorderCard({
           return;
         }
         const url = URL.createObjectURL(blob);
+        if (previewUrlRef.current) {
+          URL.revokeObjectURL(previewUrlRef.current);
+        }
+        previewUrlRef.current = url;
         setRecordedBlob(blob);
         setPreviewUrl(url);
         setRecordingState('ready');

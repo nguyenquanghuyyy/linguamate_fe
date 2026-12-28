@@ -149,19 +149,25 @@ export default function PronunciationPage() {
     );
   }, [selectedSentence?.id]);
 
-  // Reset audio state whenever selected sentence changes
+  // Reset audio state ONLY when switching to a different sentence
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
-      audioRef.current.playbackRate = playbackRate;
     }
     setIsPlaying(false);
     setAudioLoading(false);
     setCurrentTime(0);
     setDuration(0);
     setAudioError(null);
-  }, [selectedSentence?.id, playbackRate]);
+  }, [selectedSentence?.id]);
+
+  // Apply playback speed smoothly without stopping or resetting duration
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = playbackRate;
+    }
+  }, [playbackRate, selectedSentence?.id]);
 
   const handleTogglePlay = async () => {
     const audio = audioRef.current;

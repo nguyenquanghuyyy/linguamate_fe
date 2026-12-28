@@ -28,6 +28,23 @@ async function parseJsonSafe(
   }
 }
 
+let inflightRefreshPromise: Promise<boolean> | null = null;
+
+async function refreshSessionSingleFlight(): Promise<boolean> {
+  if (!inflightRefreshPromise) {
+    inflightRefreshPromise = fetch('/api/auth/refresh', {
+      method: 'POST',
+      credentials: 'include',
+    })
+      .then((res) => res.ok)
+      .catch(() => false)
+      .finally(() => {
+        inflightRefreshPromise = null;
+      });
+  }
+  return inflightRefreshPromise;
+}
+
 export async function apiFetch<T>(
   path: string,
   options: FetchOptions = {},
@@ -50,7 +67,7 @@ export async function apiFetch<T>(
 
   let response = await makeRequest();
 
-  // Nếu access token hết hạn (401), tự động thử làm mới phiên 1 lần duy nhất
+  // Nếu access token hết hạn (401), dùng single-flight refresh để nhiều request song song không đua nhau xoay token
   if (
     response.status === 401 &&
     !skipRefresh &&
@@ -58,11 +75,8 @@ export async function apiFetch<T>(
     !path.startsWith('/api/auth/register') &&
     !path.startsWith('/api/auth/refresh')
   ) {
-    const refreshRes = await fetch('/api/auth/refresh', {
-      method: 'POST',
-      credentials: 'include',
-    });
-    if (refreshRes.ok) {
+    const refreshed = await refreshSessionSingleFlight();
+    if (refreshed) {
       response = await makeRequest();
     }
   }
