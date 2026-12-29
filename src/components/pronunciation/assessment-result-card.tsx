@@ -1,9 +1,18 @@
 'use client';
 
 import React from 'react';
-import { Award, CheckCircle2, Clock, Sparkles, AlertTriangle } from 'lucide-react';
+import {
+  AlertTriangle,
+  Award,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  RefreshCw,
+  Sparkles,
+} from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -11,8 +20,10 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   AZURE_ERROR_TYPE_LABELS,
+  type DailyQuotaStatus,
   type PronunciationAttempt,
 } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -46,12 +57,62 @@ function ScoreMetricBox({ label, score }: { label: string; score: number }) {
   );
 }
 
+function renderInlineBold(text: string): React.ReactNode[] {
+  const segments = text.split(/(\*\*[^*]+\*\*)/g);
+  return segments.map((seg, i) => {
+    if (seg.startsWith('**') && seg.endsWith('**') && seg.length > 4) {
+      return (
+        <strong key={i} className="font-semibold text-foreground">
+          {seg.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <React.Fragment key={i}>{seg}</React.Fragment>;
+  });
+}
+
+function FormattedVietnameseExplanation({ content }: { content: string }) {
+  const lines = content
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+
+  return (
+    <div className="space-y-2 text-sm leading-relaxed text-foreground">
+      {lines.map((line, idx) => {
+        if (line.startsWith('- ') || line.startsWith('* ')) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-1">
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+              <p>{renderInlineBold(line.slice(2))}</p>
+            </div>
+          );
+        }
+        return <p key={idx}>{renderInlineBold(line)}</p>;
+      })}
+    </div>
+  );
+}
+
+interface AssessmentResultCardProps {
+  attempt: PronunciationAttempt;
+  quota?: DailyQuotaStatus | null;
+  explaining?: boolean;
+  explanationError?: string | null;
+  onRetryExplain?: () => void;
+}
+
 export function AssessmentResultCard({
   attempt,
-}: {
-  attempt: PronunciationAttempt;
-}) {
-  const { scores, words, problemWords } = attempt;
+  quota,
+  explaining = false,
+  explanationError = null,
+  onRetryExplain,
+}: AssessmentResultCardProps) {
+  const { scores, words, problemWords, aiExplanation } = attempt;
+  const effectiveError = explanationError || aiExplanation.errorMessage;
+  const geminiQuotaDepleted =
+    quota !== null && quota !== undefined && quota.geminiRemaining <= 0;
 
   return (
     <Card className="border-primary/30 shadow-sm">
@@ -149,7 +210,7 @@ export function AssessmentResultCard({
                           className={cn(
                             'rounded px-1 py-0.5 font-mono text-[10px]',
                             p.isProblem
-                              ? 'bg-red-200/70 text-red-900 font-semibold'
+                              ? 'bg-red-200/70 font-semibold text-red-900'
                               : 'bg-black/5 text-current',
                           )}
                         >
@@ -187,22 +248,75 @@ export function AssessmentResultCard({
           </Alert>
         )}
 
-        {/* Independent AI Explanation slot (Phase 4) */}
-        <div className="rounded-lg border bg-muted/40 p-3.5 text-xs text-muted-foreground">
-          <div className="flex items-center gap-1.5 font-semibold text-foreground">
-            <Sparkles className="h-4 w-4 text-primary" />
-            Giải thích lỗi bằng tiếng Việt (Google Gemini)
+        {/* Phase 4: Independent Gemini Vietnamese Explanation Section */}
+        <div className="space-y-3 rounded-xl border bg-muted/35 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Sparkles className="h-4 w-4 text-primary" />
+              Giải thích lỗi bằng tiếng Việt (Google Gemini)
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {aiExplanation.status === 'COMPLETED' && (
+                <Badge variant="success">Đã giải thích</Badge>
+              )}
+              {quota && (
+                <Badge
+                  variant={geminiQuotaDepleted ? 'destructive' : 'outline'}
+                >
+                  Lượt giải thích AI: {quota.geminiRemaining}/{quota.geminiLimit}
+                </Badge>
+              )}
+            </div>
           </div>
-          {attempt.aiExplanation.contentVi ? (
-            <p className="mt-1.5 whitespace-pre-line text-sm text-foreground">
-              {attempt.aiExplanation.contentVi}
-            </p>
+
+          {explaining ? (
+            <div className="space-y-2.5 pt-1">
+              <div className="flex items-center gap-2 text-xs text-primary">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Google Gemini đang phân tích kết quả Azure và soạn hướng dẫn
+                bằng tiếng Việt...
+              </div>
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          ) : aiExplanation.status === 'COMPLETED' &&
+            aiExplanation.contentVi ? (
+            <div className="space-y-2">
+              <FormattedVietnameseExplanation
+                content={aiExplanation.contentVi}
+              />
+              <p className="border-t pt-2 text-[11px] text-muted-foreground">
+                Nhận xét được Google Gemini diễn giải dựa hoàn toàn trên điểm số
+                chính thức của Azure AI Speech.
+              </p>
+            </div>
           ) : (
-            <p className="mt-1">
-              Điểm số Azure của lần luyện này đã được lưu ngay vào cơ sở dữ
-              liệu. Phần giải thích chi tiết bằng tiếng Việt từ Google Gemini sẽ
-              được tích hợp ở Giai đoạn 4.
-            </p>
+            <div className="space-y-3">
+              <Alert variant="info">
+                <p className="font-medium">
+                  Phần giải thích AI tạm thời không khả dụng
+                </p>
+                <p className="mt-1 text-xs leading-relaxed">
+                  {effectiveError ||
+                    'Hệ thống chưa nhận được giải thích từ Gemini. Điểm đánh giá phát âm Azure của bạn vẫn đã được lưu nguyên vẹn.'}
+                </p>
+              </Alert>
+
+              {onRetryExplain && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onRetryExplain}
+                  disabled={geminiQuotaDepleted}
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  Thử lại giải thích AI (không cần ghi âm lại)
+                </Button>
+              )}
+            </div>
           )}
         </div>
       </CardContent>

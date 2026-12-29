@@ -66,10 +66,12 @@ export default function PronunciationPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Phase 3: Quota & Latest Assessment result
+  // Phase 3 & 4: Quota, Latest Assessment result & Gemini Explanation state
   const [quota, setQuota] = useState<DailyQuotaStatus | null>(null);
   const [latestAttempt, setLatestAttempt] =
     useState<PronunciationAttempt | null>(null);
+  const [explaining, setExplaining] = useState(false);
+  const [explanationError, setExplanationError] = useState<string | null>(null);
 
   // Audio player states (PRON-02)
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -147,7 +149,47 @@ export default function PronunciationPage() {
     setLatestAttempt((prev) =>
       prev && prev.sentenceId === selectedSentence?.id ? prev : null,
     );
+    setExplaining(false);
+    setExplanationError(null);
   }, [selectedSentence?.id]);
+
+  // Phase 4: Luồng bắt buộc - chỉ gọi Gemini SAU KHI điểm Azure đã lưu DB và hiển thị
+  const requestAiExplanation = useCallback(async (attemptId: string) => {
+    setExplaining(true);
+    setExplanationError(null);
+    try {
+      const res = await apiFetch<{
+        attempt: PronunciationAttempt;
+        quota: DailyQuotaStatus;
+      }>(`/api/pronunciation/attempts/${attemptId}/explain`, {
+        method: 'POST',
+      });
+      setLatestAttempt((prev) =>
+        prev && prev.id === attemptId ? res.attempt : prev,
+      );
+      setQuota(res.quota);
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : 'Phần giải thích AI tạm thời không khả dụng. Điểm phát âm Azure của bạn vẫn được lưu nguyên vẹn.';
+      setExplanationError(msg);
+      setLatestAttempt((prev) =>
+        prev && prev.id === attemptId
+          ? {
+              ...prev,
+              aiExplanation: {
+                ...prev.aiExplanation,
+                status: 'FAILED',
+                errorMessage: msg,
+              },
+            }
+          : prev,
+      );
+    } finally {
+      setExplaining(false);
+    }
+  }, []);
 
   // Reset audio state ONLY when switching to a different sentence
   useEffect(() => {
@@ -699,14 +741,26 @@ export default function PronunciationPage() {
                       sentence={selectedSentence}
                       quota={quota}
                       onAssessed={(res) => {
+                        // 1. Hiển thị điểm Azure NGAY LẬP TỨC
                         setLatestAttempt(res.attempt);
                         setQuota(res.quota);
+                        setExplanationError(null);
+                        // 2. Gọi Gemini giải thích tiếng Việt sau khi điểm đã hiển thị
+                        void requestAiExplanation(res.attempt.id);
                       }}
                     />
 
                     {latestAttempt &&
                       latestAttempt.sentenceId === selectedSentence.id && (
-                        <AssessmentResultCard attempt={latestAttempt} />
+                        <AssessmentResultCard
+                          attempt={latestAttempt}
+                          quota={quota}
+                          explaining={explaining}
+                          explanationError={explanationError}
+                          onRetryExplain={() =>
+                            void requestAiExplanation(latestAttempt.id)
+                          }
+                        />
                       )}
                   </CardContent>
                 </Card>
