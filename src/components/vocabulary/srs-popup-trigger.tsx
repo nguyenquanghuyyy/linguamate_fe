@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
@@ -116,11 +117,16 @@ export function SrsPopupTrigger() {
 
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [open]);
 
   const handleUpdateLimit = (next: number) => {
@@ -172,17 +178,19 @@ export function SrsPopupTrigger() {
         )}
       </button>
 
-      {/* Popup Modal theo phong cách sáng của LinguaMate */}
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Ôn luyện ngắt quãng Spaced Repetition"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setOpen(false);
-          }}
-        >
+      {/* Popup Modal render qua Portal trực tiếp vào document.body để luôn căn giữa màn hình */}
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Ôn luyện ngắt quãng Spaced Repetition"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setOpen(false);
+            }}
+          >
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border bg-card text-card-foreground shadow-2xl">
             {/* Popup Header */}
             <div className="flex items-start justify-between gap-3 border-b bg-primary/[0.04] px-5 py-4">
@@ -482,8 +490,9 @@ export function SrsPopupTrigger() {
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </>
   );
 }
