@@ -29,15 +29,42 @@ import {
 import { cn } from '@/lib/utils';
 
 function scoreColorClass(score: number): string {
-  if (score >= 80) return 'text-emerald-700 bg-emerald-50 border-emerald-200';
-  if (score >= 60) return 'text-amber-700 bg-amber-50 border-amber-200';
+  if (score >= 90) return 'text-emerald-700 bg-emerald-50 border-emerald-200';
+  if (score >= 75) return 'text-amber-700 bg-amber-50 border-amber-200';
   return 'text-red-700 bg-red-50 border-red-200';
 }
 
 function barColorClass(score: number): string {
-  if (score >= 80) return 'bg-emerald-600';
-  if (score >= 60) return 'bg-amber-500';
+  if (score >= 90) return 'bg-emerald-600';
+  if (score >= 75) return 'bg-amber-500';
   return 'bg-red-600';
+}
+
+function getEffectiveWordScore(w: PronunciationAttempt['words'][number]): number {
+  if (!w.phonemes || w.phonemes.length === 0) return w.accuracyScore;
+  const minPhoneme = Math.min(...w.phonemes.map((p) => p.accuracyScore));
+  return Math.min(w.accuracyScore, minPhoneme);
+}
+
+function wordBoxColorClass(w: PronunciationAttempt['words'][number]): string {
+  const effective = getEffectiveWordScore(w);
+  if (w.errorType !== 'None' || effective < 75) {
+    return 'text-red-800 bg-red-50/90 border-red-300';
+  }
+  if (w.isProblem || effective < 90) {
+    return 'text-amber-800 bg-amber-50/90 border-amber-300';
+  }
+  return 'text-emerald-700 bg-emerald-50 border-emerald-200';
+}
+
+function phonemeChipClass(score: number, isProblem: boolean): string {
+  if (score < 75) {
+    return 'bg-red-200/80 font-semibold text-red-950';
+  }
+  if (isProblem || score < 90) {
+    return 'bg-amber-200/80 font-semibold text-amber-950';
+  }
+  return 'bg-emerald-200/50 text-emerald-900';
 }
 
 function ScoreMetricBox({ label, score }: { label: string; score: number }) {
@@ -123,7 +150,8 @@ export function AssessmentResultCard({
             Kết quả đánh giá Azure AI Speech
           </CardTitle>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="warning">Rất khắt khe (≥ 90đ/âm)</Badge>
             <Badge variant="success">
               <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
               Đã lưu kết quả
@@ -176,51 +204,70 @@ export function AssessmentResultCard({
           </div>
         </div>
 
-        {/* Word-level breakdown */}
+        {/* Word-level breakdown (Strict Phoneme-aware coloring) */}
         {words.length > 0 && (
           <div className="space-y-2">
-            <h4 className="text-sm font-semibold">
-              Chi tiết từng từ theo đánh giá của Azure:
-            </h4>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h4 className="text-sm font-semibold">
+                Chi tiết từng từ &amp; âm vị IPA (Azure AI Speech):
+              </h4>
+              <span className="text-[11px] text-muted-foreground">
+                Xanh: mọi âm ≥ 90 · Vàng: có âm 75–89 · Đỏ: có âm &lt; 75
+              </span>
+            </div>
             <div className="flex flex-wrap gap-2">
-              {words.map((w, idx) => (
-                <div
-                  key={`${w.word}-${idx}`}
-                  className={cn(
-                    'rounded-lg border px-3 py-1.5 text-sm',
-                    scoreColorClass(w.accuracyScore),
-                  )}
-                >
-                  <div className="flex items-center gap-1.5 font-semibold">
-                    <span>{w.word}</span>
-                    <span className="text-xs opacity-85">
-                      ({w.accuracyScore})
-                    </span>
-                  </div>
-                  {w.errorType !== 'None' && (
-                    <p className="text-[11px]">
-                      {AZURE_ERROR_TYPE_LABELS[w.errorType] ?? w.errorType}
-                    </p>
-                  )}
-                  {w.phonemes.length > 0 && (
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {w.phonemes.map((p, pIdx) => (
-                        <span
-                          key={`${p.phoneme}-${pIdx}`}
-                          className={cn(
-                            'rounded px-1 py-0.5 font-mono text-[10px]',
-                            p.isProblem
-                              ? 'bg-red-200/70 font-semibold text-red-900'
-                              : 'bg-black/5 text-current',
-                          )}
-                        >
-                          /{p.phoneme}/ {p.accuracyScore}
-                        </span>
-                      ))}
+              {words.map((w, idx) => {
+                const minPhoneme =
+                  w.phonemes.length > 0
+                    ? Math.min(...w.phonemes.map((p) => p.accuracyScore))
+                    : null;
+                const hasHiddenWeakPhoneme =
+                  minPhoneme !== null &&
+                  w.accuracyScore >= 90 &&
+                  minPhoneme < 90;
+
+                return (
+                  <div
+                    key={`${w.word}-${idx}`}
+                    className={cn(
+                      'rounded-lg border px-3 py-1.5 text-sm',
+                      wordBoxColorClass(w),
+                    )}
+                  >
+                    <div className="flex items-center gap-1.5 font-semibold">
+                      <span>{w.word}</span>
+                      <span className="text-xs opacity-85">
+                        ({w.accuracyScore})
+                      </span>
                     </div>
-                  )}
-                </div>
-              ))}
+                    {hasHiddenWeakPhoneme && (
+                      <p className="text-[10px] font-medium opacity-90">
+                        Âm yếu nhất: {minPhoneme}đ
+                      </p>
+                    )}
+                    {w.errorType !== 'None' && (
+                      <p className="text-[11px]">
+                        {AZURE_ERROR_TYPE_LABELS[w.errorType] ?? w.errorType}
+                      </p>
+                    )}
+                    {w.phonemes.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {w.phonemes.map((p, pIdx) => (
+                          <span
+                            key={`${p.phoneme}-${pIdx}`}
+                            className={cn(
+                              'rounded px-1.5 py-0.5 font-mono text-[10px]',
+                              phonemeChipClass(p.accuracyScore, p.isProblem),
+                            )}
+                          >
+                            /{p.phoneme}/ {p.accuracyScore}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -230,21 +277,32 @@ export function AssessmentResultCard({
           <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-950">
             <div className="mb-1 flex items-center gap-1.5 font-semibold text-amber-900">
               <AlertTriangle className="h-4 w-4 text-amber-600" />
-              Từ / âm cần chú ý cải thiện ({problemWords.length} từ):
+              Từ / âm chưa đạt chuẩn khắt khe &lt; 90đ ({problemWords.length}{' '}
+              từ):
             </div>
-            <p className="leading-relaxed">
-              {problemWords
-                .map(
-                  (w) =>
-                    `${w.word} (${w.accuracyScore}đ – ${AZURE_ERROR_TYPE_LABELS[w.errorType] ?? w.errorType})`,
-                )
-                .join(', ')}
-            </p>
+            <ul className="mt-1 space-y-1 leading-relaxed">
+              {problemWords.map((w, idx) => {
+                const weakPhones = w.phonemes
+                  .filter((p) => p.isProblem || p.accuracyScore < 90)
+                  .map((p) => `/${p.phoneme}/ (${p.accuracyScore}đ)`)
+                  .join(', ');
+                return (
+                  <li key={`${w.word}-${idx}`}>
+                    <strong>{w.word}</strong> (từ {w.accuracyScore}đ
+                    {w.errorType !== 'None'
+                      ? ` · ${AZURE_ERROR_TYPE_LABELS[w.errorType] ?? w.errorType}`
+                      : ''}
+                    )
+                    {weakPhones ? ` — âm cần sửa: ${weakPhones}` : ''}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         ) : (
           <Alert variant="success">
-            Tuyệt vời! Tất cả các từ trong câu đều đạt độ chính xác tốt (≥ 80
-            điểm).
+            Xuất sắc! Tất cả các từ và từng âm vị IPA trong câu đều đạt chuẩn
+            rất khắt khe (≥ 90 điểm).
           </Alert>
         )}
 
