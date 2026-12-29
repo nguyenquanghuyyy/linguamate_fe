@@ -123,6 +123,118 @@ export interface PronunciationAttempt {
   createdAt: string;
 }
 
+export type HistoryPeriodFilter = 'ALL' | 'TODAY' | '7D' | '30D';
+export type DashboardProgressPeriod = 'day' | 'week' | 'month';
+
+export interface HistoryListItem {
+  id: string;
+  sentenceId: string;
+  sentence: {
+    id: string;
+    code: string;
+    content: string;
+    phoneticIpa: string;
+    vietnameseMeaning: string;
+    topic: SentenceTopic;
+    level: EnglishLevel;
+  };
+  recognizedText: string;
+  scores: {
+    accuracyScore: number;
+    fluencyScore: number;
+    completenessScore: number;
+    pronunciationScore: number;
+  };
+  durationSeconds: number;
+  problemWordCount: number;
+  aiExplanation: {
+    status: AiExplanationStatus;
+    hasContent: boolean;
+    explainedAt: string | null;
+    errorMessage: string | null;
+  };
+  processingTimeMs: number;
+  createdAt: string;
+}
+
+export interface PaginatedHistoryResponse {
+  items: HistoryListItem[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+}
+
+export interface SameSentenceComparisonItem {
+  id: string;
+  pronunciationScore: number;
+  accuracyScore: number;
+  fluencyScore: number;
+  completenessScore: number;
+  aiExplanationStatus: AiExplanationStatus;
+  createdAt: string;
+}
+
+export interface HistoryDetailResponse {
+  attempt: PronunciationAttempt;
+  sameSentenceComparison: SameSentenceComparisonItem[];
+}
+
+export interface DashboardOverviewResponse {
+  pronunciation: {
+    totalAttempts: number;
+    attemptsToday: number;
+    uniqueSentencesPracticed: number;
+    totalActiveSentences: number;
+    streakDays: number;
+    bestPronunciationScore: number | null;
+    averageScores: {
+      pronunciation: number;
+      accuracy: number;
+      fluency: number;
+      completeness: number;
+    } | null;
+  };
+  recentActivities: Array<{
+    id: string;
+    sentenceId: string;
+    sentenceCode: string;
+    sentenceContent: string;
+    topic: SentenceTopic;
+    level: EnglishLevel;
+    pronunciationScore: number;
+    accuracyScore: number;
+    fluencyScore: number;
+    completenessScore: number;
+    aiExplanationStatus: AiExplanationStatus;
+    createdAt: string;
+  }>;
+  quota: DailyQuotaStatus;
+}
+
+export interface ProgressBucket {
+  key: string;
+  label: string;
+  attemptCount: number;
+  avgPronunciation: number | null;
+  avgAccuracy: number | null;
+  avgFluency: number | null;
+  avgCompleteness: number | null;
+}
+
+export interface DashboardProgressResponse {
+  period: DashboardProgressPeriod;
+  totalAttemptsInPeriod: number;
+  avgPronunciationInPeriod: number | null;
+  trend: {
+    delta: number | null;
+    direction: 'up' | 'down' | 'stable' | 'insufficient_data';
+  };
+  buckets: ProgressBucket[];
+}
+
 export const ENGLISH_LEVEL_LABELS: Record<EnglishLevel, string> = {
   BEGINNER: 'Mới bắt đầu (A1)',
   ELEMENTARY: 'Cơ bản (A2)',
