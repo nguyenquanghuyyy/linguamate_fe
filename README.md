@@ -38,9 +38,6 @@ Nội dung mặc định cho môi trường phát triển local:
 ```env
 API_BASE_URL=http://localhost:4000
 ```
-
-> **Lưu ý:** Không đưa các API Key bí mật (Azure, Gemini, JWT secret) vào Frontend. Mọi lời gọi AI đều đi qua Backend `linguamate_be`.
-
 ---
 
 ## 4. Cách chạy ứng dụng
