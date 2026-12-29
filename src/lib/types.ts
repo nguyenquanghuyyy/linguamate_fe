@@ -214,6 +214,12 @@ export interface DashboardOverviewResponse {
     attemptCount: number;
     avgScorePercent: number | null;
   };
+  voiceConversation: {
+    totalSessions: number;
+    completedSessions: number;
+    totalTurns: number;
+    totalDurationSeconds: number;
+  };
   recentActivities: Array<{
     id: string;
     sentenceId: string;
@@ -581,4 +587,151 @@ export interface GrammarSubmitResponse {
     extraExampleVi: string;
   }>;
   createdAt: string;
+}
+
+// ==========================================
+// PHASE 8: AI TUTOR (AI-01) & VOICE CONVERSATION (CONV-01..06)
+// ==========================================
+
+export type AiTutorCategory =
+  | 'VOCABULARY'
+  | 'GRAMMAR'
+  | 'EXPRESSION'
+  | 'GENERAL';
+
+export const AI_TUTOR_CATEGORY_LABELS: Record<AiTutorCategory, string> = {
+  GENERAL: 'Tổng hợp',
+  VOCABULARY: 'Từ vựng & Cách dùng từ',
+  GRAMMAR: 'Ngữ pháp & Cấu trúc câu',
+  EXPRESSION: 'Diễn đạt tự nhiên (en-US)',
+};
+
+export type MessageRole = 'USER' | 'ASSISTANT';
+
+export interface AiTutorMessageItem {
+  id: string;
+  threadId: string;
+  role: MessageRole;
+  content: string;
+  createdAt: string;
+}
+
+export interface AiTutorThreadSummary {
+  id: string;
+  title: string;
+  category: AiTutorCategory;
+  messageCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AiTutorThreadDetail {
+  id: string;
+  title: string;
+  category: AiTutorCategory;
+  createdAt: string;
+  updatedAt: string;
+  messages: AiTutorMessageItem[];
+}
+
+export interface AiTutorAskResponse {
+  thread: {
+    id: string;
+    title: string;
+    category: AiTutorCategory;
+    updatedAt: string;
+  };
+  userMessage: AiTutorMessageItem;
+  assistantMessage: AiTutorMessageItem;
+  quota: DailyQuotaStatus;
+}
+
+export type ConversationTopic =
+  | 'DAILY_LIFE'
+  | 'TRAVEL'
+  | 'WORK_OFFICE'
+  | 'FOOD_RESTAURANT'
+  | 'SHOPPING'
+  | 'JOB_INTERVIEW';
+
+export const CONVERSATION_TOPIC_LABELS: Record<ConversationTopic, string> = {
+  DAILY_LIFE: 'Đời sống hằng ngày',
+  TRAVEL: 'Du lịch & Khách sạn',
+  FOOD_RESTAURANT: 'Ẩm thực & Nhà hàng',
+  SHOPPING: 'Mua sắm & Dịch vụ',
+  WORK_OFFICE: 'Công việc & Văn phòng',
+  JOB_INTERVIEW: 'Phỏng vấn nghề nghiệp',
+};
+
+export type ConversationSessionStatus = 'ACTIVE' | 'ENDED';
+
+export interface ConversationScenarioItem {
+  code: string;
+  topic: ConversationTopic;
+  topicLabelVi: string;
+  titleVi: string;
+  titleEn: string;
+  aiRoleVi: string;
+  aiRoleEn: string;
+  recommendedLevel: EnglishLevel;
+  descriptionVi: string;
+  openingGreetingEn: string;
+  suggestedStartersEn: string[];
+}
+
+export interface ExpressionSuggestion {
+  naturalExpressionEn: string;
+  explanationVi: string;
+  alternativesEn: string[];
+}
+
+export interface VoiceConversationMessageItem {
+  id: string;
+  sessionId: string;
+  role: MessageRole;
+  transcript: string;
+  durationSeconds: number;
+  suggestionJson: ExpressionSuggestion | null;
+  createdAt: string;
+}
+
+export interface VoiceConversationSessionSummary {
+  id: string;
+  topic: ConversationTopic;
+  scenarioCode: string;
+  scenarioTitleVi: string;
+  aiRoleVi: string;
+  level: EnglishLevel;
+  status: ConversationSessionStatus;
+  turnCount: number;
+  totalDurationSeconds: number;
+  summaryVi: string | null;
+  messageCount: number;
+  startedAt: string;
+  endedAt: string | null;
+}
+
+export interface VoiceConversationSessionDetail {
+  id: string;
+  topic: ConversationTopic;
+  scenarioCode: string;
+  scenarioTitleVi: string;
+  aiRoleVi: string;
+  level: EnglishLevel;
+  status: ConversationSessionStatus;
+  turnCount: number;
+  totalDurationSeconds: number;
+  summaryVi: string | null;
+  startedAt: string;
+  endedAt: string | null;
+  messages: VoiceConversationMessageItem[];
+}
+
+export interface VoiceTurnResponse {
+  userMessage: VoiceConversationMessageItem;
+  assistantMessage: VoiceConversationMessageItem;
+  assistantAudioDataUrl: string | null;
+  latencyMs: number;
+  turnCount: number;
+  quota: DailyQuotaStatus;
 }

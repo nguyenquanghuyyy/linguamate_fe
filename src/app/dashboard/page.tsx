@@ -5,10 +5,12 @@ import Link from 'next/link';
 import {
   Activity,
   ArrowRight,
+  AudioLines,
   Award,
   BarChart3,
   BookCheck,
   BookOpen,
+  Bot,
   FileText,
   Flame,
   History,
@@ -144,8 +146,8 @@ export default function DashboardPage() {
   const coveragePercent =
     pron && pron.totalActiveSentences > 0
       ? Math.round(
-          (pron.uniqueSentencesPracticed / pron.totalActiveSentences) * 100,
-        )
+        (pron.uniqueSentencesPracticed / pron.totalActiveSentences) * 100,
+      )
       : 0;
 
   return (
@@ -171,6 +173,18 @@ export default function DashboardPage() {
               <Button size="sm">
                 <Mic className="h-4 w-4" />
                 Luyện phát âm
+              </Button>
+            </Link>
+            <Link href="/conversation">
+              <Button variant="secondary" size="sm">
+                <AudioLines className="h-4 w-4" />
+                Hội thoại AI
+              </Button>
+            </Link>
+            <Link href="/ai-tutor">
+              <Button variant="secondary" size="sm">
+                <Bot className="h-4 w-4" />
+                Gia sư AI
               </Button>
             </Link>
             <Link href="/vocabulary">
@@ -251,7 +265,7 @@ export default function DashboardPage() {
                   Cao nhất:{' '}
                   <strong>
                     {pron?.bestPronunciationScore !== null &&
-                    pron?.bestPronunciationScore !== undefined
+                      pron?.bestPronunciationScore !== undefined
                       ? `${pron.bestPronunciationScore}đ`
                       : 'Chưa có'}
                   </strong>
@@ -412,7 +426,7 @@ export default function DashboardPage() {
               <div>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <BookOpen className="h-5 w-5 text-primary" />
-                  Tiến độ Từ vựng tiếng Anh Mỹ
+                  Tiến độ Từ vựng tiếng Anh
                 </CardTitle>
                 <CardDescription>
                   Theo dõi số từ đã thuộc, danh sách cần ôn lại và điểm kiểm tra
@@ -460,23 +474,23 @@ export default function DashboardPage() {
           </Card>
         )}
 
-        {/* DASH-01 Extension: Grammar Progress Card */}
-        {overview?.grammar && (
+        {/* DASH-01 Extension: Voice Conversation Progress Card */}
+        {overview?.voiceConversation && (
           <Card>
             <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <FileText className="h-5 w-5 text-primary" />
-                  Tiến độ Ngữ pháp tiếng Anh
+                  <AudioLines className="h-5 w-5 text-primary" />
+                  Tiến độ Hội thoại giọng nói AI (Gemini Live)
                 </CardTitle>
                 <CardDescription>
-                  Mức độ nắm vững từng chủ điểm ngữ pháp, bài cần ôn lại và điểm
-                  bài tập thực tế.
+                  Số phiên hội thoại đóng vai tiếng Anh Mỹ hai chiều và tổng số
+                  lượt trao đổi giọng nói.
                 </CardDescription>
               </div>
-              <Link href="/grammar">
+              <Link href="/conversation">
                 <Button variant="outline" size="sm">
-                  Mở kho Ngữ pháp
+                  Bắt đầu hội thoại
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
@@ -484,37 +498,37 @@ export default function DashboardPage() {
             <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border p-3">
                 <p className="text-xs text-muted-foreground">
-                  Chủ điểm đã nắm vững
+                  Tổng phiên hội thoại
+                </p>
+                <p className="mt-1 text-xl font-bold">
+                  {overview.voiceConversation.totalSessions} phiên
+                </p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">
+                  Phiên đã hoàn tất
                 </p>
                 <p className="mt-1 text-xl font-bold text-emerald-700">
-                  {overview.grammar.masteredLessons}/
-                  {overview.grammar.totalLessons}
+                  {overview.voiceConversation.completedSessions} phiên
                 </p>
               </div>
               <div className="rounded-lg border p-3">
                 <p className="text-xs text-muted-foreground">
-                  Đang củng cố (60–79%)
+                  Tổng lượt nói hai chiều
+                </p>
+                <p className="mt-1 text-xl font-bold text-primary">
+                  {overview.voiceConversation.totalTurns} lượt
+                </p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">
+                  Tổng thời lượng đàm thoại
                 </p>
                 <p className="mt-1 text-xl font-bold">
-                  {overview.grammar.inProgressLessons} bài
-                </p>
-              </div>
-              <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">
-                  Cần học lại (&lt; 60%)
-                </p>
-                <p className="mt-1 text-xl font-bold text-amber-600">
-                  {overview.grammar.needsReviewLessons} bài
-                </p>
-              </div>
-              <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">
-                  Bài tập đã nộp ({overview.grammar.attemptCount} lượt)
-                </p>
-                <p className="mt-1 text-xl font-bold">
-                  {overview.grammar.avgScorePercent !== null
-                    ? `${overview.grammar.avgScorePercent}%`
-                    : '—'}
+                  {Math.round(
+                    overview.voiceConversation.totalDurationSeconds,
+                  )}
+                  s
                 </p>
               </div>
             </CardContent>

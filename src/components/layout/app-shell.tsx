@@ -4,7 +4,9 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  AudioLines,
   BookOpen,
+  Bot,
   FileText,
   History,
   LayoutDashboard,
@@ -24,8 +26,10 @@ import { cn } from '@/lib/utils';
 const NAV_ITEMS = [
   { href: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
   { href: '/pronunciation', label: 'Luyện phát âm', icon: Mic },
+  { href: '/conversation', label: 'Hội thoại giọng nói', icon: AudioLines },
   { href: '/vocabulary', label: 'Từ vựng', icon: BookOpen },
   { href: '/grammar', label: 'Ngữ pháp', icon: FileText },
+  { href: '/ai-tutor', label: 'Gia sư AI (Hỏi đáp)', icon: Bot },
   { href: '/history', label: 'Lịch sử luyện tập', icon: History },
   { href: '/profile', label: 'Hồ sơ & Bảo mật', icon: UserCircle },
 ];
