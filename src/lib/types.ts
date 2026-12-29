@@ -197,6 +197,15 @@ export interface DashboardOverviewResponse {
       completeness: number;
     } | null;
   };
+  vocabulary: {
+    totalWords: number;
+    masteredWords: number;
+    learningWords: number;
+    needsReviewCount: number;
+    favoriteCount: number;
+    quizCount: number;
+    avgQuizScore: number | null;
+  };
   recentActivities: Array<{
     id: string;
     sentenceId: string;
@@ -233,6 +242,118 @@ export interface DashboardProgressResponse {
     direction: 'up' | 'down' | 'stable' | 'insufficient_data';
   };
   buckets: ProgressBucket[];
+}
+
+export type VocabularyMemoryStatus = 'NEW' | 'LEARNING' | 'MASTERED';
+export type VocabularyQuizSource = 'TOPIC' | 'FAVORITES' | 'REVIEW';
+export type VocabularyQuestionType =
+  | 'MULTIPLE_CHOICE'
+  | 'MATCH_MEANING'
+  | 'FILL_BLANK';
+
+export interface VocabularyTopicNode {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameVi: string;
+  descriptionVi: string;
+  level: EnglishLevel;
+  wordCount: number;
+  masteredCount: number;
+}
+
+export interface VocabularyCategoryNode {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameVi: string;
+  descriptionVi: string;
+  totalWords: number;
+  topics: VocabularyTopicNode[];
+}
+
+export interface VocabularyCategoriesResponse {
+  summary: {
+    totalWords: number;
+    masteredCount: number;
+    learningCount: number;
+    needsReviewCount: number;
+    favoriteCount: number;
+  };
+  categories: VocabularyCategoryNode[];
+}
+
+export interface VocabularyWordItem {
+  id: string;
+  code: string;
+  topicId: string;
+  word: string;
+  phoneticIpa: string;
+  partOfSpeech: string;
+  meaningVi: string;
+  explanationVi: string;
+  exampleEn: string;
+  exampleVi: string;
+  audioUrl: string;
+  topic: {
+    id: string;
+    code: string;
+    nameEn: string;
+    nameVi: string;
+    level: EnglishLevel;
+    category: {
+      id: string;
+      code: string;
+      nameEn: string;
+      nameVi: string;
+    };
+  };
+  progress: {
+    isFavorite: boolean;
+    memoryStatus: VocabularyMemoryStatus;
+    needsReview: boolean;
+    correctCount: number;
+    incorrectCount: number;
+    lastReviewedAt: string | null;
+  };
+}
+
+export interface VocabularyQuizQuestion {
+  wordId: string;
+  questionType: VocabularyQuestionType;
+  prompt: string;
+  options?: string[];
+  maskedExampleEn?: string;
+  hintVi?: string;
+}
+
+export interface VocabularyQuizResponse {
+  source: VocabularyQuizSource;
+  topicId: string | null;
+  totalQuestions: number;
+  questions: VocabularyQuizQuestion[];
+}
+
+export interface VocabularyQuizSubmitResponse {
+  attemptId: string;
+  totalQuestions: number;
+  correctAnswers: number;
+  scorePercent: number;
+  createdAt: string;
+  results: Array<{
+    wordId: string;
+    word: string;
+    phoneticIpa: string;
+    partOfSpeech: string;
+    questionType: VocabularyQuestionType;
+    userAnswer: string;
+    correctAnswer: string;
+    isCorrect: boolean;
+    meaningVi: string;
+    explanationVi: string;
+    exampleEn: string;
+    exampleVi: string;
+  }>;
 }
 
 export const ENGLISH_LEVEL_LABELS: Record<EnglishLevel, string> = {

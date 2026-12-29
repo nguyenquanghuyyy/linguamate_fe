@@ -8,6 +8,7 @@ import {
   Award,
   BarChart3,
   BookCheck,
+  BookOpen,
   Flame,
   History,
   Mic,
@@ -171,6 +172,12 @@ export default function DashboardPage() {
                 Luyện phát âm
               </Button>
             </Link>
+            <Link href="/vocabulary">
+              <Button variant="secondary" size="sm">
+                <BookOpen className="h-4 w-4" />
+                Học từ vựng
+              </Button>
+            </Link>
             <Link href="/profile">
               <Button variant="outline" size="sm">
                 <UserCircle className="h-4 w-4" />
@@ -326,6 +333,61 @@ export default function DashboardPage() {
                   </div>
                 </div>
               ))}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* DASH-01 Extension: Vocabulary Progress Card */}
+        {overview?.vocabulary && (
+          <Card>
+            <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pb-3">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <BookOpen className="h-5 w-5 text-primary" />
+                  Tiến độ Từ vựng tiếng Anh Mỹ
+                </CardTitle>
+                <CardDescription>
+                  Theo dõi số từ đã thuộc, danh sách cần ôn lại và điểm kiểm tra
+                  từ vựng.
+                </CardDescription>
+              </div>
+              <Link href="/vocabulary">
+                <Button variant="outline" size="sm">
+                  Mở kho Từ vựng
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            </CardHeader>
+            <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">Từ đã thuộc</p>
+                <p className="mt-1 text-xl font-bold">
+                  {overview.vocabulary.masteredWords}/
+                  {overview.vocabulary.totalWords}
+                </p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">Từ cần ôn lại</p>
+                <p className="mt-1 text-xl font-bold text-amber-600">
+                  {overview.vocabulary.needsReviewCount} từ
+                </p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">Từ yêu thích</p>
+                <p className="mt-1 text-xl font-bold">
+                  {overview.vocabulary.favoriteCount} từ
+                </p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">
+                  Kiểm tra từ vựng ({overview.vocabulary.quizCount} bài)
+                </p>
+                <p className="mt-1 text-xl font-bold">
+                  {overview.vocabulary.avgQuizScore !== null
+                    ? `${overview.vocabulary.avgQuizScore}%`
+                    : '—'}
+                </p>
+              </div>
             </CardContent>
           </Card>
         )}
