@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   BookOpen,
+  FileText,
   History,
   LayoutDashboard,
   LogOut,
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   { href: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
   { href: '/pronunciation', label: 'Luyện phát âm', icon: Mic },
   { href: '/vocabulary', label: 'Từ vựng', icon: BookOpen },
+  { href: '/grammar', label: 'Ngữ pháp', icon: FileText },
   { href: '/history', label: 'Lịch sử luyện tập', icon: History },
   { href: '/profile', label: 'Hồ sơ & Bảo mật', icon: UserCircle },
 ];

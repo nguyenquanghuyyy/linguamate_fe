@@ -206,6 +206,14 @@ export interface DashboardOverviewResponse {
     quizCount: number;
     avgQuizScore: number | null;
   };
+  grammar: {
+    totalLessons: number;
+    masteredLessons: number;
+    inProgressLessons: number;
+    needsReviewLessons: number;
+    attemptCount: number;
+    avgScorePercent: number | null;
+  };
   recentActivities: Array<{
     id: string;
     sentenceId: string;
@@ -436,3 +444,141 @@ export const AZURE_ERROR_TYPE_LABELS: Record<string, string> = {
   MissingBreak: 'Thiếu ngắt nghỉ',
   Monotone: 'Ngữ điệu đều',
 };
+
+export type GrammarMasteryStatus =
+  | 'NOT_STARTED'
+  | 'NEEDS_REVIEW'
+  | 'IN_PROGRESS'
+  | 'MASTERED';
+
+export type GrammarExerciseType =
+  | 'MULTIPLE_CHOICE'
+  | 'FILL_BLANK'
+  | 'ERROR_CORRECTION';
+
+export interface GrammarLessonProgress {
+  masteryStatus: GrammarMasteryStatus;
+  bestScorePercent: number;
+  latestScorePercent: number;
+  attemptsCount: number;
+  lastPracticedAt: string | null;
+}
+
+export interface GrammarLessonListItem {
+  id: string;
+  code: string;
+  titleEn: string;
+  titleVi: string;
+  level: EnglishLevel;
+  summaryVi: string;
+  exerciseCount: number;
+  progress: GrammarLessonProgress;
+}
+
+export interface GrammarGroupNode {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameVi: string;
+  descriptionVi: string;
+  totalLessons: number;
+  masteredCount: number;
+  lessons: GrammarLessonListItem[];
+}
+
+export interface GrammarGroupsResponse {
+  summary: {
+    totalLessons: number;
+    masteredLessons: number;
+    inProgressLessons: number;
+    needsReviewLessons: number;
+    notStartedLessons: number;
+    totalAttempts: number;
+    avgScorePercent: number | null;
+  };
+  groups: GrammarGroupNode[];
+}
+
+export interface GrammarLessonDetail {
+  id: string;
+  code: string;
+  titleEn: string;
+  titleVi: string;
+  level: EnglishLevel;
+  summaryVi: string;
+  formulas: Array<{
+    label: string;
+    structure: string;
+    exampleEn: string;
+    exampleVi: string;
+  }>;
+  usages: Array<{
+    title: string;
+    detailVi: string;
+    exampleEn: string;
+    exampleVi: string;
+  }>;
+  commonMistakes: Array<{
+    wrongEn: string;
+    rightEn: string;
+    noteVi: string;
+  }>;
+  group: {
+    id: string;
+    code: string;
+    nameEn: string;
+    nameVi: string;
+  };
+  exerciseCount: number;
+  progress: GrammarLessonProgress;
+  recentAttempts: Array<{
+    id: string;
+    totalQuestions: number;
+    correctAnswers: number;
+    scorePercent: number;
+    createdAt: string;
+  }>;
+}
+
+export interface GrammarExerciseQuestion {
+  id: string;
+  code: string;
+  questionType: GrammarExerciseType;
+  promptVi: string;
+  sentenceEn: string;
+  options: string[] | null;
+  sortOrder: number;
+}
+
+export interface GrammarExercisesResponse {
+  lessonId: string;
+  lessonCode: string;
+  lessonTitleVi: string;
+  lessonTitleEn: string;
+  totalQuestions: number;
+  exercises: GrammarExerciseQuestion[];
+}
+
+export interface GrammarSubmitResponse {
+  attemptId: string;
+  lessonId: string;
+  totalQuestions: number;
+  correctAnswers: number;
+  scorePercent: number;
+  progress: GrammarLessonProgress;
+  results: Array<{
+    exerciseId: string;
+    code: string;
+    questionType: GrammarExerciseType;
+    promptVi: string;
+    sentenceEn: string;
+    userAnswer: string;
+    correctAnswer: string;
+    isCorrect: boolean;
+    explanationVi: string;
+    relatedRuleVi: string;
+    extraExampleEn: string;
+    extraExampleVi: string;
+  }>;
+  createdAt: string;
+}

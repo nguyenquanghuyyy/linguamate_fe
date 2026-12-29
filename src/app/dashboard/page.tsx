@@ -9,6 +9,7 @@ import {
   BarChart3,
   BookCheck,
   BookOpen,
+  FileText,
   Flame,
   History,
   Mic,
@@ -178,6 +179,12 @@ export default function DashboardPage() {
                 Học từ vựng
               </Button>
             </Link>
+            <Link href="/grammar">
+              <Button variant="secondary" size="sm">
+                <FileText className="h-4 w-4" />
+                Ngữ pháp
+              </Button>
+            </Link>
             <Link href="/profile">
               <Button variant="outline" size="sm">
                 <UserCircle className="h-4 w-4" />
@@ -337,6 +344,67 @@ export default function DashboardPage() {
           </Card>
         )}
 
+        {/* DASH-01 Extension: Grammar Progress Card */}
+        {overview?.grammar && (
+          <Card>
+            <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <FileText className="h-5 w-5 text-primary" />
+                  Tiến độ Ngữ pháp tiếng Anh
+                </CardTitle>
+                <CardDescription>
+                  Mức độ nắm vững từng chủ điểm ngữ pháp, bài cần ôn lại và điểm
+                  bài tập thực tế.
+                </CardDescription>
+              </div>
+              <Link href="/grammar">
+                <Button variant="outline" size="sm">
+                  Mở kho Ngữ pháp
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            </CardHeader>
+            <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">
+                  Chủ điểm đã nắm vững
+                </p>
+                <p className="mt-1 text-xl font-bold text-emerald-700">
+                  {overview.grammar.masteredLessons}/
+                  {overview.grammar.totalLessons}
+                </p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">
+                  Đang củng cố (60–79%)
+                </p>
+                <p className="mt-1 text-xl font-bold">
+                  {overview.grammar.inProgressLessons} bài
+                </p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">
+                  Cần học lại (&lt; 60%)
+                </p>
+                <p className="mt-1 text-xl font-bold text-amber-600">
+                  {overview.grammar.needsReviewLessons} bài
+                </p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">
+                  Bài tập đã nộp ({overview.grammar.attemptCount} lượt)
+                </p>
+                <p className="mt-1 text-xl font-bold">
+                  {overview.grammar.avgScorePercent !== null
+                    ? `${overview.grammar.avgScorePercent}%`
+                    : '—'}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* DASH-01 Extension: Vocabulary Progress Card */}
         {overview?.vocabulary && (
           <Card>
@@ -385,6 +453,67 @@ export default function DashboardPage() {
                 <p className="mt-1 text-xl font-bold">
                   {overview.vocabulary.avgQuizScore !== null
                     ? `${overview.vocabulary.avgQuizScore}%`
+                    : '—'}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* DASH-01 Extension: Grammar Progress Card */}
+        {overview?.grammar && (
+          <Card>
+            <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <FileText className="h-5 w-5 text-primary" />
+                  Tiến độ Ngữ pháp tiếng Anh
+                </CardTitle>
+                <CardDescription>
+                  Mức độ nắm vững từng chủ điểm ngữ pháp, bài cần ôn lại và điểm
+                  bài tập thực tế.
+                </CardDescription>
+              </div>
+              <Link href="/grammar">
+                <Button variant="outline" size="sm">
+                  Mở kho Ngữ pháp
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            </CardHeader>
+            <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">
+                  Chủ điểm đã nắm vững
+                </p>
+                <p className="mt-1 text-xl font-bold text-emerald-700">
+                  {overview.grammar.masteredLessons}/
+                  {overview.grammar.totalLessons}
+                </p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">
+                  Đang củng cố (60–79%)
+                </p>
+                <p className="mt-1 text-xl font-bold">
+                  {overview.grammar.inProgressLessons} bài
+                </p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">
+                  Cần học lại (&lt; 60%)
+                </p>
+                <p className="mt-1 text-xl font-bold text-amber-600">
+                  {overview.grammar.needsReviewLessons} bài
+                </p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">
+                  Bài tập đã nộp ({overview.grammar.attemptCount} lượt)
+                </p>
+                <p className="mt-1 text-xl font-bold">
+                  {overview.grammar.avgScorePercent !== null
+                    ? `${overview.grammar.avgScorePercent}%`
                     : '—'}
                 </p>
               </div>
