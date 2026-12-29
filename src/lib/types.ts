@@ -270,8 +270,17 @@ export interface SrsSummaryResponse {
   levels: SrsLevelStat[];
 }
 
+export interface SrsDistractorItem {
+  id: string;
+  word: string;
+  phoneticIpa: string;
+  partOfSpeech: string;
+  meaningVi: string;
+}
+
 export interface SrsSessionResponse {
   items: VocabularyWordItem[];
+  distractorPool: SrsDistractorItem[];
   stats: {
     total: number;
     dueIncluded: number;

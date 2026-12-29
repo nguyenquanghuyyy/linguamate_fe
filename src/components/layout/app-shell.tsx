@@ -16,6 +16,7 @@ import {
 import { useAuth } from '@/components/providers/auth-provider';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SrsPopupTrigger } from '@/components/vocabulary/srs-popup-trigger';
 import { cn } from '@/lib/utils';
 
 const NAV_ITEMS = [
@@ -63,9 +64,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+      {/* Top Navbar: đẩy sát 2 bên trái & phải */}
+      <header className="sticky top-0 z-30 w-full border-b bg-card/95 backdrop-blur">
+        <div className="flex h-16 w-full items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -73,9 +74,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setMobileMenuOpen((v) => !v)}
               className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground md:hidden"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileMenuOpen ? (
+                <X className="h-5 w-5" />
+              ) : (
+                <Menu className="h-5 w-5" />
+              )}
             </button>
-            <Link href="/dashboard" className="flex items-center gap-2 font-bold text-primary">
+            <Link
+              href="/dashboard"
+              className="flex items-center gap-2 font-bold text-primary"
+            >
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm text-primary-foreground">
                 LM
               </span>
@@ -83,7 +91,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Icon góc trên bên phải mở Popup Spaced Repetition 8 bậc */}
+            <SrsPopupTrigger />
+
+            <div className="hidden h-6 w-px bg-border sm:block" />
+
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium leading-tight">
                 {user.fullName || 'Học viên'}
@@ -105,14 +118,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      {/* Main layout: Sidebar + Content */}
-      <div className="mx-auto flex max-w-7xl">
-        {/* Desktop Sidebar */}
-        <aside className="hidden w-60 shrink-0 border-r bg-card/50 p-4 md:block min-h-[calc(100vh-4rem)]">
-          <nav className="space-y-1">
+      {/* Main layout: Sidebar sát mép trái + Nội dung chính */}
+      <div className="flex w-full min-h-[calc(100vh-4rem)]">
+        {/* Desktop Sidebar sát mép trái */}
+        <aside className="hidden w-60 shrink-0 border-r bg-card/70 md:block">
+          <nav className="sticky top-16 space-y-1 p-3.5">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
-              const isActive = pathname === item.href;
+              const isActive =
+                pathname === item.href ||
+                (item.href !== '/dashboard' &&
+                  pathname.startsWith(`${item.href}/`));
               return (
                 <Link
                   key={item.href}
@@ -138,7 +154,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <nav className="space-y-1">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
-                const isActive = pathname === item.href;
+                const isActive =
+                  pathname === item.href ||
+                  (item.href !== '/dashboard' &&
+                    pathname.startsWith(`${item.href}/`));
                 return (
                   <Link
                     key={item.href}
@@ -161,7 +180,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Page Content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-7xl">{children}</div>
+        </main>
       </div>
     </div>
   );
