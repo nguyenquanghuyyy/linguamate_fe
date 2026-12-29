@@ -245,11 +245,48 @@ export interface DashboardProgressResponse {
 }
 
 export type VocabularyMemoryStatus = 'NEW' | 'LEARNING' | 'MASTERED';
-export type VocabularyQuizSource = 'TOPIC' | 'FAVORITES' | 'REVIEW';
+export type VocabularyQuizSource = 'TOPIC' | 'FAVORITES' | 'REVIEW' | 'SRS';
 export type VocabularyQuestionType =
   | 'MULTIPLE_CHOICE'
   | 'MATCH_MEANING'
   | 'FILL_BLANK';
+
+export interface SrsLevelStat {
+  level: number;
+  nameVi: string;
+  intervalMinutes: number;
+  intervalLabelVi: string;
+  count: number;
+  dueCount: number;
+}
+
+export interface SrsSummaryResponse {
+  totalWords: number;
+  learnedTotal: number;
+  newWordsCount: number;
+  dueTotal: number;
+  nextUpcomingReviewAt: string | null;
+  ratioNote: string;
+  levels: SrsLevelStat[];
+}
+
+export interface SrsSessionResponse {
+  items: VocabularyWordItem[];
+  stats: {
+    total: number;
+    dueIncluded: number;
+    newIncluded: number;
+    srsLevelFilter: number | null;
+  };
+}
+
+export interface SrsTransitionInfo {
+  previousLevel: number;
+  nextLevel: number;
+  levelNameVi: string;
+  intervalLabelVi: string;
+  nextReviewAt: string;
+}
 
 export interface VocabularyTopicNode {
   id: string;
@@ -311,6 +348,11 @@ export interface VocabularyWordItem {
   progress: {
     isFavorite: boolean;
     memoryStatus: VocabularyMemoryStatus;
+    srsLevel: number;
+    srsLevelNameVi: string;
+    srsIntervalLabelVi: string | null;
+    nextReviewAt: string | null;
+    isDue: boolean;
     needsReview: boolean;
     correctCount: number;
     incorrectCount: number;
@@ -353,6 +395,11 @@ export interface VocabularyQuizSubmitResponse {
     explanationVi: string;
     exampleEn: string;
     exampleVi: string;
+    previousSrsLevel: number;
+    nextSrsLevel: number;
+    srsLevelNameVi: string;
+    nextIntervalLabelVi: string;
+    nextReviewAt: string;
   }>;
 }
 
