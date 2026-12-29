@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   Mic,
+  ShieldCheck,
   UserCircle,
   X,
 } from 'lucide-react';
@@ -47,6 +48,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     await logout();
     router.replace('/login');
   };
+
+  const navItems =
+    user?.role === 'ADMIN'
+      ? [
+          ...NAV_ITEMS,
+          { href: '/admin', label: 'Quản trị nội dung', icon: ShieldCheck },
+        ]
+      : NAV_ITEMS;
 
   if (loading || !user) {
     return (
@@ -100,8 +109,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="hidden h-6 w-px bg-border sm:block" />
 
             <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium leading-tight">
-                {user.fullName || 'Học viên'}
+              <p className="flex items-center justify-end gap-1.5 text-sm font-medium leading-tight">
+                {user.role === 'ADMIN' && (
+                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-primary">
+                    Admin
+                  </span>
+                )}
+                <span>{user.fullName || 'Học viên'}</span>
               </p>
               <p className="text-xs text-muted-foreground">{user.email}</p>
             </div>
@@ -125,7 +139,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Desktop Sidebar sát mép trái */}
         <aside className="hidden w-60 shrink-0 border-r bg-card/70 md:block">
           <nav className="sticky top-16 space-y-1 p-3.5">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const Icon = item.icon;
               const isActive =
                 pathname === item.href ||
@@ -154,7 +168,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {mobileMenuOpen && (
           <div className="fixed inset-x-0 top-16 z-20 border-b bg-card p-4 shadow-md md:hidden">
             <nav className="space-y-1">
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive =
                   pathname === item.href ||
