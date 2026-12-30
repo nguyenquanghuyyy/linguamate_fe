@@ -368,10 +368,38 @@ export default function AdminPage() {
   };
 
   // ---- OPEN CREATE / EDIT MODALS ----
+  const suggestNextCode = (
+    items: Array<{ code: string }> | undefined,
+    prefix: string,
+    padLength: number,
+  ): string => {
+    let maxNum = 0;
+    for (const item of items ?? []) {
+      if (item.code.startsWith(prefix)) {
+        const parsed = Number.parseInt(item.code.slice(prefix.length), 10);
+        if (Number.isFinite(parsed) && parsed > maxNum) {
+          maxNum = parsed;
+        }
+      }
+    }
+    return `${prefix}${String(maxNum + 1).padStart(padLength, '0')}`;
+  };
+
+  const suggestNextSortOrder = (
+    items: Array<{ sortOrder: number }> | undefined,
+  ): number => {
+    let maxSort = 0;
+    for (const item of items ?? []) {
+      if (Number.isFinite(item.sortOrder) && item.sortOrder > maxSort) {
+        maxSort = item.sortOrder;
+      }
+    }
+    return maxSort + 1;
+  };
+
   const openCreateSentence = () => {
     setEditingSentenceId(null);
-    const nextNum = String(sentences.length + 1).padStart(3, '0');
-    setSentCode(`SENT-${nextNum}`);
+    setSentCode(suggestNextCode(sentences, 'SENT-', 3));
     setSentContent('');
     setSentIpa('');
     setSentMeaning('');
@@ -380,7 +408,7 @@ export default function AdminPage() {
     setSentTopic('DAILY_LIFE');
     setSentLevel('BEGINNER');
     setSentAudioUrl('');
-    setSentSortOrder(sentences.length + 1);
+    setSentSortOrder(suggestNextSortOrder(sentences));
     setSentenceModalOpen(true);
   };
 
@@ -407,7 +435,7 @@ export default function AdminPage() {
     setTopicNameVi('');
     setTopicDescVi('');
     setTopicLevel('BEGINNER');
-    setTopicSortOrder((vocabCatalog?.topics.length ?? 0) + 1);
+    setTopicSortOrder(suggestNextSortOrder(vocabCatalog?.topics));
     setTopicModalOpen(true);
   };
 
@@ -425,12 +453,8 @@ export default function AdminPage() {
 
   const openCreateWord = () => {
     setEditingWordId(null);
-    const nextNum = String((vocabCatalog?.words.length ?? 0) + 1).padStart(
-      3,
-      '0',
-    );
     setWordTopicId(vocabCatalog?.topics[0]?.id ?? '');
-    setWordCode(`WORD-${nextNum}`);
+    setWordCode(suggestNextCode(vocabCatalog?.words, 'WORD-', 3));
     setWordText('');
     setWordIpa('');
     setWordPos('noun');
@@ -459,12 +483,8 @@ export default function AdminPage() {
 
   const openCreateLesson = () => {
     setEditingLessonId(null);
-    const nextNum = String((grammarCatalog?.lessons.length ?? 0) + 1).padStart(
-      2,
-      '0',
-    );
     setLessonGroupId(grammarCatalog?.groups[0]?.id ?? '');
-    setLessonCode(`GRAM-L${nextNum}`);
+    setLessonCode(suggestNextCode(grammarCatalog?.lessons, 'GRAM-L', 2));
     setLessonTitleEn('');
     setLessonTitleVi('');
     setLessonLevel('BEGINNER');
@@ -503,11 +523,8 @@ export default function AdminPage() {
 
   const openCreateExercise = () => {
     setEditingExerciseId(null);
-    const nextNum = String(
-      (grammarCatalog?.exercises.length ?? 0) + 1,
-    ).padStart(3, '0');
     setExLessonId(grammarCatalog?.lessons[0]?.id ?? '');
-    setExCode(`GRAM-EX-${nextNum}`);
+    setExCode(suggestNextCode(grammarCatalog?.exercises, 'GRAM-EX-', 3));
     setExType('MULTIPLE_CHOICE');
     setExPromptVi('');
     setExSentenceEn('');

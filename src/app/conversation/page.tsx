@@ -205,8 +205,11 @@ export default function VoiceConversationPage() {
   };
 
   // CONV-01 & CONV-02: Start Live Session
+  const sessionViewReqSeqRef = useRef(0);
+
   const handleStartSession = async () => {
     if (!selectedScenarioCode || starting) return;
+    const reqId = ++sessionViewReqSeqRef.current;
     setStarting(true);
     setError(null);
     setLatestAiAudioUrl(null);
@@ -222,11 +225,13 @@ export default function VoiceConversationPage() {
           level: selectedLevel,
         }),
       });
+      if (reqId !== sessionViewReqSeqRef.current) return;
       setActiveSession(res.session);
       setActiveScenario(res.scenario);
       setQuota(res.quota);
       void loadInitData();
     } catch (err) {
+      if (reqId !== sessionViewReqSeqRef.current) return;
       setError(
         err instanceof ApiError
           ? err.message
@@ -239,6 +244,7 @@ export default function VoiceConversationPage() {
 
   // CONV-06: Open past or active session from history
   const handleOpenSession = async (sessionId: string) => {
+    const reqId = ++sessionViewReqSeqRef.current;
     discardRecording();
     setError(null);
     setLatestAiAudioUrl(null);
@@ -247,9 +253,11 @@ export default function VoiceConversationPage() {
         session: VoiceConversationSessionDetail;
         scenario: ConversationScenarioItem | null;
       }>(`/api/voice-conversation/sessions/${sessionId}`);
+      if (reqId !== sessionViewReqSeqRef.current) return;
       setActiveSession(res.session);
       setActiveScenario(res.scenario);
     } catch (err) {
+      if (reqId !== sessionViewReqSeqRef.current) return;
       setError(
         err instanceof ApiError
           ? err.message

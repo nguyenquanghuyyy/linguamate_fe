@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Activity,
@@ -92,6 +92,7 @@ export default function DashboardPage() {
   const [progressError, setProgressError] = useState<string | null>(null);
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const progressReqSeqRef = useRef(0);
 
   const loadOverview = useCallback(async () => {
     setOverviewLoading(true);
@@ -113,21 +114,26 @@ export default function DashboardPage() {
   }, []);
 
   const loadProgress = useCallback(async (selectedPeriod: DashboardProgressPeriod) => {
+    const reqId = ++progressReqSeqRef.current;
     setProgressLoading(true);
     setProgressError(null);
     try {
       const res = await apiFetch<DashboardProgressResponse>(
         `/api/dashboard/progress?period=${selectedPeriod}`,
       );
+      if (reqId !== progressReqSeqRef.current) return;
       setProgress(res);
     } catch (err) {
+      if (reqId !== progressReqSeqRef.current) return;
       setProgressError(
         err instanceof ApiError
           ? err.message
           : 'Không thể tải biểu đồ tiến bộ lúc này.',
       );
     } finally {
-      setProgressLoading(false);
+      if (reqId === progressReqSeqRef.current) {
+        setProgressLoading(false);
+      }
     }
   }, []);
 

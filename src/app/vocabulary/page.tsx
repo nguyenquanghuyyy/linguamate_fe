@@ -141,6 +141,9 @@ export default function VocabularyPage() {
   const [quizResult, setQuizResult] =
     useState<VocabularyQuizSubmitResponse | null>(null);
 
+  const wordsReqSeqRef = useRef(0);
+  const quizReqSeqRef = useRef(0);
+
   const loadOverviewData = useCallback(async () => {
     try {
       const [catRes, srsRes] = await Promise.all([
@@ -172,6 +175,7 @@ export default function VocabularyPage() {
     if (filterMode === 'TOPIC' && !selectedTopicId && catalogLoading) {
       return;
     }
+    const reqId = ++wordsReqSeqRef.current;
     setWordsLoading(true);
     setError(null);
     try {
@@ -190,6 +194,7 @@ export default function VocabularyPage() {
       const res = await apiFetch<{ items: VocabularyWordItem[]; total: number }>(
         `/api/vocabulary/words?${params.toString()}`,
       );
+      if (reqId !== wordsReqSeqRef.current) return;
       setWords(res.items);
       setSelectedWord((prev) => {
         if (res.items.length === 0) return null;
@@ -202,19 +207,30 @@ export default function VocabularyPage() {
       setCardIndex(0);
       setCardFlipped(false);
     } catch (err) {
+      if (reqId !== wordsReqSeqRef.current) return;
       setError(
         err instanceof ApiError
           ? err.message
           : 'Không thể tải danh sách từ vựng.',
       );
     } finally {
-      setWordsLoading(false);
+      if (reqId === wordsReqSeqRef.current) {
+        setWordsLoading(false);
+      }
     }
   }, [filterMode, selectedTopicId, appliedSearch, catalogLoading]);
 
   useEffect(() => {
     void loadWords();
   }, [loadWords]);
+
+  useEffect(() => {
+    if (words.length === 0 && cardIndex !== 0) {
+      setCardIndex(0);
+    } else if (words.length > 0 && cardIndex >= words.length) {
+      setCardIndex(words.length - 1);
+    }
+  }, [words.length, cardIndex]);
 
   const playWordAudio = async (wordItem: VocabularyWordItem) => {
     try {
@@ -318,6 +334,7 @@ export default function VocabularyPage() {
 
   // VOC-06: Start quiz
   const startQuiz = useCallback(async () => {
+    const reqId = ++quizReqSeqRef.current;
     setQuizLoading(true);
     setQuizResult(null);
     setQuizAnswers({});
@@ -334,8 +351,10 @@ export default function VocabularyPage() {
       const res = await apiFetch<VocabularyQuizResponse>(
         `/api/vocabulary/quiz?${params.toString()}`,
       );
+      if (reqId !== quizReqSeqRef.current) return;
       setQuiz(res);
     } catch (err) {
+      if (reqId !== quizReqSeqRef.current) return;
       setQuiz(null);
       setError(
         err instanceof ApiError
@@ -343,7 +362,9 @@ export default function VocabularyPage() {
           : 'Không thể tạo bài kiểm tra từ vựng.',
       );
     } finally {
-      setQuizLoading(false);
+      if (reqId === quizReqSeqRef.current) {
+        setQuizLoading(false);
+      }
     }
   }, [filterMode, selectedTopicId]);
 
