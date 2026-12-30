@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -52,6 +52,7 @@ export default function PronunciationListPage() {
   const [quota, setQuota] = useState<DailyQuotaStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const listReqSeqRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -73,6 +74,7 @@ export default function PronunciationListPage() {
   }, []);
 
   const loadSentences = useCallback(async () => {
+    const reqSeq = ++listReqSeqRef.current;
     setLoading(true);
     setError(null);
 
@@ -87,17 +89,21 @@ export default function PronunciationListPage() {
       const res = await apiFetch<PaginatedSampleSentences>(
         `/api/sample-sentences?${params.toString()}`,
       );
+      if (reqSeq !== listReqSeqRef.current) return;
       setSentences(res.items);
       setTotal(res.meta.total);
       setTotalPages(res.meta.totalPages);
     } catch (err) {
+      if (reqSeq !== listReqSeqRef.current) return;
       setError(
         err instanceof ApiError
           ? err.message
           : 'Không thể tải danh sách câu mẫu lúc này. Vui lòng thử lại.',
       );
     } finally {
-      setLoading(false);
+      if (reqSeq === listReqSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [page, topicFilter, levelFilter, appliedSearch]);
 

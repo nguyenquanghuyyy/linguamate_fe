@@ -101,6 +101,7 @@ export default function AiTutorPage() {
   const [error, setError] = useState<string | null>(null);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const threadReqSeqRef = useRef(0);
 
   const loadThreads = useCallback(async () => {
     try {
@@ -126,6 +127,7 @@ export default function AiTutorPage() {
   }, [loadThreads]);
 
   const openThread = async (threadId: string) => {
+    const reqSeq = ++threadReqSeqRef.current;
     setActiveThreadId(threadId);
     setThreadLoading(true);
     setError(null);
@@ -133,16 +135,20 @@ export default function AiTutorPage() {
       const res = await apiFetch<{ thread: AiTutorThreadDetail }>(
         `/api/ai-tutor/threads/${threadId}`,
       );
+      if (reqSeq !== threadReqSeqRef.current) return;
       setMessages(res.thread.messages);
       setCategory(res.thread.category);
     } catch (err) {
+      if (reqSeq !== threadReqSeqRef.current) return;
       setError(
         err instanceof ApiError
           ? err.message
           : 'Không thể tải nội dung cuộc hỏi đáp.',
       );
     } finally {
-      setThreadLoading(false);
+      if (reqSeq === threadReqSeqRef.current) {
+        setThreadLoading(false);
+      }
     }
   };
 
@@ -151,6 +157,8 @@ export default function AiTutorPage() {
   }, [messages, asking]);
 
   const handleStartNewThread = () => {
+    threadReqSeqRef.current += 1;
+    setThreadLoading(false);
     setActiveThreadId(null);
     setMessages([]);
     setQuestion('');

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -101,6 +101,8 @@ export default function GrammarPage() {
     useState<GrammarSubmitResponse | null>(null);
 
   const [error, setError] = useState<string | null>(null);
+  const lessonReqSeqRef = useRef(0);
+  const exercisesReqSeqRef = useRef(0);
 
   const loadCatalog = useCallback(async () => {
     try {
@@ -126,25 +128,31 @@ export default function GrammarPage() {
   }, [loadCatalog]);
 
   const loadLesson = useCallback(async (lessonId: string) => {
+    const reqSeq = ++lessonReqSeqRef.current;
     setLessonLoading(true);
     setError(null);
     try {
       const res = await apiFetch<{ lesson: GrammarLessonDetail }>(
         `/api/grammar/lessons/${lessonId}`,
       );
+      if (reqSeq !== lessonReqSeqRef.current) return;
       setLessonDetail(res.lesson);
     } catch (err) {
+      if (reqSeq !== lessonReqSeqRef.current) return;
       setError(
         err instanceof ApiError
           ? err.message
           : 'Không thể tải nội dung bài học ngữ pháp.',
       );
     } finally {
-      setLessonLoading(false);
+      if (reqSeq === lessonReqSeqRef.current) {
+        setLessonLoading(false);
+      }
     }
   }, []);
 
   const loadExercises = useCallback(async (lessonId: string) => {
+    const reqSeq = ++exercisesReqSeqRef.current;
     setExercisesLoading(true);
     setError(null);
     setAnswers({});
@@ -153,15 +161,19 @@ export default function GrammarPage() {
       const res = await apiFetch<GrammarExercisesResponse>(
         `/api/grammar/lessons/${lessonId}/exercises`,
       );
+      if (reqSeq !== exercisesReqSeqRef.current) return;
       setExercisesData(res);
     } catch (err) {
+      if (reqSeq !== exercisesReqSeqRef.current) return;
       setError(
         err instanceof ApiError
           ? err.message
           : 'Không thể tải bộ bài tập ngữ pháp.',
       );
     } finally {
-      setExercisesLoading(false);
+      if (reqSeq === exercisesReqSeqRef.current) {
+        setExercisesLoading(false);
+      }
     }
   }, []);
 

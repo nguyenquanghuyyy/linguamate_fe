@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -105,6 +105,7 @@ export default function HistoryPage() {
   const [quota, setQuota] = useState<DailyQuotaStatus | null>(null);
   const [retryingAi, setRetryingAi] = useState(false);
   const [retryAiError, setRetryAiError] = useState<string | null>(null);
+  const detailReqSeqRef = useRef(0);
 
   // Pick initial attemptId from URL query string if navigated from Dashboard
   useEffect(() => {
@@ -157,6 +158,7 @@ export default function HistoryPage() {
   }, [loadHistoryList]);
 
   const loadAttemptDetail = useCallback(async (attemptId: string) => {
+    const reqSeq = ++detailReqSeqRef.current;
     setDetailLoading(true);
     setDetailError(null);
     setRetryAiError(null);
@@ -164,8 +166,10 @@ export default function HistoryPage() {
       const res = await apiFetch<HistoryDetailResponse>(
         `/api/learning-history/pronunciation/${attemptId}`,
       );
+      if (reqSeq !== detailReqSeqRef.current) return;
       setDetail(res);
     } catch (err) {
+      if (reqSeq !== detailReqSeqRef.current) return;
       setDetail(null);
       setDetailError(
         err instanceof ApiError
@@ -173,7 +177,9 @@ export default function HistoryPage() {
           : 'Không thể tải chi tiết lần luyện tập này.',
       );
     } finally {
-      setDetailLoading(false);
+      if (reqSeq === detailReqSeqRef.current) {
+        setDetailLoading(false);
+      }
     }
   }, []);
 
