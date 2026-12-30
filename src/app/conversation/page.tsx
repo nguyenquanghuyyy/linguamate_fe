@@ -165,12 +165,30 @@ export default function VoiceConversationPage() {
     setRecording(false);
   }, []);
 
+  /**
+   * Hủy bản ghi đang thu MÀ KHÔNG gửi lên server (khi rời trang hoặc chuyển sang phiên khác).
+   * Phải gỡ onstop trước khi dừng track, nếu không MediaRecorder sẽ tự kích hoạt onstop
+   * và âm thầm gửi audio vào phiên cũ, làm tốn lượt AI của học viên.
+   */
+  const discardRecording = useCallback(() => {
+    const recorder = mediaRecorderRef.current;
+    if (recorder) {
+      recorder.ondataavailable = null;
+      recorder.onstop = null;
+      if (recorder.state !== 'inactive') {
+        recorder.stop();
+      }
+    }
+    chunksRef.current = [];
+    cleanupRecorder();
+  }, [cleanupRecorder]);
+
   useEffect(() => {
     return () => {
-      cleanupRecorder();
+      discardRecording();
       aiAudioRef.current?.pause();
     };
-  }, [cleanupRecorder]);
+  }, [discardRecording]);
 
   const playAiVoice = async (dataUrl: string) => {
     try {
@@ -221,7 +239,7 @@ export default function VoiceConversationPage() {
 
   // CONV-06: Open past or active session from history
   const handleOpenSession = async (sessionId: string) => {
-    cleanupRecorder();
+    discardRecording();
     setError(null);
     setLatestAiAudioUrl(null);
     try {
@@ -401,7 +419,7 @@ export default function VoiceConversationPage() {
   // CONV-05: End & Save session
   const handleEndSession = async () => {
     if (!activeSession || ending) return;
-    cleanupRecorder();
+    discardRecording();
     setEnding(true);
     setError(null);
     try {
@@ -452,7 +470,7 @@ export default function VoiceConversationPage() {
               type="button"
               variant="outline"
               onClick={() => {
-                cleanupRecorder();
+                discardRecording();
                 setActiveSession(null);
                 setLatestAiAudioUrl(null);
               }}
