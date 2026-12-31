@@ -3,6 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import {
+  PasswordInput,
+  PasswordRulesChecklist,
+  validatePasswordMessage,
+} from '@/components/auth/password-input';
 import { useAuth } from '@/components/providers/auth-provider';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -40,12 +45,9 @@ export default function RegisterPage() {
     e.preventDefault();
     setError(null);
 
-    if (password.length < 8) {
-      setError('Mật khẩu phải có ít nhất 8 ký tự.');
-      return;
-    }
-    if (!/(?=.*[A-Za-z])(?=.*\d)/.test(password)) {
-      setError('Mật khẩu phải chứa ít nhất 1 chữ cái và 1 chữ số.');
+    const pwdError = validatePasswordMessage(password, email, 'Mật khẩu');
+    if (pwdError) {
+      setError(pwdError);
       return;
     }
     if (password !== confirmPassword) {
@@ -76,9 +78,12 @@ export default function RegisterPage() {
     }
   };
 
+  const confirmMismatch =
+    confirmPassword.length > 0 && password !== confirmPassword;
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-sky-50/70 to-background px-4 py-10">
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-md shadow-sm">
         <CardHeader className="space-y-2 text-center">
           <Link
             href="/"
@@ -110,24 +115,26 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Email (khuyên dùng Gmail đang sử dụng)</Label>
               <Input
                 id="email"
                 type="email"
                 required
                 autoComplete="email"
-                placeholder="ban@example.com"
+                placeholder="ban@gmail.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={submitting}
               />
+              <p className="text-[11px] text-muted-foreground">
+                Email này sẽ dùng để nhận mã OTP khi bạn cần khôi phục mật khẩu.
+              </p>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="password">Mật khẩu</Label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
                 required
                 autoComplete="new-password"
                 placeholder="Ít nhất 8 ký tự, gồm chữ và số"
@@ -135,13 +142,13 @@ export default function RegisterPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={submitting}
               />
+              <PasswordRulesChecklist password={password} email={email} />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="confirmPassword">Xác nhận mật khẩu</Label>
-              <Input
+              <PasswordInput
                 id="confirmPassword"
-                type="password"
                 required
                 autoComplete="new-password"
                 placeholder="Nhập lại mật khẩu"
@@ -149,6 +156,11 @@ export default function RegisterPage() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 disabled={submitting}
               />
+              {confirmMismatch && (
+                <p className="text-xs font-medium text-destructive">
+                  Mật khẩu xác nhận chưa khớp.
+                </p>
+              )}
             </div>
           </CardContent>
 
@@ -158,7 +170,10 @@ export default function RegisterPage() {
             </Button>
             <p className="text-center text-sm text-muted-foreground">
               Đã có tài khoản?{' '}
-              <Link href="/login" className="font-medium text-primary hover:underline">
+              <Link
+                href="/login"
+                className="font-medium text-primary hover:underline"
+              >
                 Đăng nhập ngay
               </Link>
             </p>

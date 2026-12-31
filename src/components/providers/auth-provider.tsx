@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import { apiFetch } from '@/lib/api';
@@ -13,6 +14,8 @@ import type { UserProfile } from '@/lib/types';
 interface AuthContextValue {
   user: UserProfile | null;
   loading: boolean;
+  isIntentionalSignOut: () => boolean;
+  markIntentionalSignOut: () => void;
   refreshUser: () => Promise<void>;
   setUser: React.Dispatch<React.SetStateAction<UserProfile | null>>;
   logout: () => Promise<void>;
@@ -23,10 +26,33 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const intentionalSignOutRef = useRef(false);
+
+  const setAuthenticatedUser: React.Dispatch<
+    React.SetStateAction<UserProfile | null>
+  > = useCallback((action) => {
+    setUser((prev) => {
+      const next = typeof action === 'function' ? action(prev) : action;
+      if (next !== null) {
+        intentionalSignOutRef.current = false;
+      }
+      return next;
+    });
+  }, []);
+
+  const markIntentionalSignOut = useCallback(() => {
+    intentionalSignOutRef.current = true;
+  }, []);
+
+  const isIntentionalSignOut = useCallback(
+    () => intentionalSignOutRef.current,
+    [],
+  );
 
   const refreshUser = useCallback(async () => {
     try {
       const data = await apiFetch<{ user: UserProfile }>('/api/users/me');
+      intentionalSignOutRef.current = false;
       setUser(data.user);
     } catch {
       setUser(null);
@@ -40,6 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refreshUser]);
 
   const logout = useCallback(async () => {
+    intentionalSignOutRef.current = true;
     try {
       await apiFetch('/api/auth/logout', { method: 'POST', skipRefresh: true });
     } catch {
@@ -51,7 +78,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, refreshUser, setUser, logout }}
+      value={{
+        user,
+        loading,
+        isIntentionalSignOut,
+        markIntentionalSignOut,
+        refreshUser,
+        setUser: setAuthenticatedUser,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>

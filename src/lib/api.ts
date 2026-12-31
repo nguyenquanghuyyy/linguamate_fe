@@ -45,6 +45,16 @@ async function refreshSessionSingleFlight(): Promise<boolean> {
   return inflightRefreshPromise;
 }
 
+const AUTH_NO_REFRESH_PATHS = [
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/refresh',
+  '/api/auth/logout',
+  '/api/auth/forgot-password',
+  '/api/auth/verify-reset-otp',
+  '/api/auth/reset-password',
+];
+
 export async function apiFetch<T>(
   path: string,
   options: FetchOptions = {},
@@ -68,13 +78,10 @@ export async function apiFetch<T>(
   let response = await makeRequest();
 
   // Nếu access token hết hạn (401), dùng single-flight refresh để nhiều request song song không đua nhau xoay token
-  if (
-    response.status === 401 &&
-    !skipRefresh &&
-    !path.startsWith('/api/auth/login') &&
-    !path.startsWith('/api/auth/register') &&
-    !path.startsWith('/api/auth/refresh')
-  ) {
+  const isPublicAuthEndpoint = AUTH_NO_REFRESH_PATHS.some((prefix) =>
+    path.startsWith(prefix),
+  );
+  if (response.status === 401 && !skipRefresh && !isPublicAuthEndpoint) {
     const refreshed = await refreshSessionSingleFlight();
     if (refreshed) {
       response = await makeRequest();

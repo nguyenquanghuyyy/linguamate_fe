@@ -35,22 +35,27 @@ const NAV_ITEMS = [
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout, isIntentionalSignOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.replace('/login');
+    if (!loading && !user && !isIntentionalSignOut()) {
+      const nextQuery =
+        pathname && pathname !== '/dashboard'
+          ? `?next=${encodeURIComponent(pathname)}`
+          : '';
+      router.replace(`/login${nextQuery}`);
     }
-  }, [loading, user, router]);
+  }, [loading, user, pathname, router, isIntentionalSignOut]);
 
   const handleLogout = async () => {
+    if (loggingOut) return;
     setLoggingOut(true);
     await logout();
-    router.replace('/login');
+    router.replace('/login?reason=logged_out');
   };
 
   const navItems =
